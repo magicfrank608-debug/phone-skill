@@ -12,6 +12,12 @@ description: "用户说“帮我初始化 Phone 环境”、安装或检查 Phon
 
 等待完成。读取最后输出的 JSON，报告 python 路径、checks 和 issues。基础组件失败时排查具体错误，可重复执行同一命令；增强组件失败时说明可用的替代功能。只检查环境时，在已有运行环境下执行 scripts/session.py --check --json，不安装。初始化和检查到此为止，不运行交互会话、不启动 ADB 服务、不访问手机、不导入账号。
 
+### AI 完整安装流程
+
+用户只说“初始化 Phone 环境”时，默认执行完整安装，不附加 `--base`。AI 应按当前操作系统运行 `init.ps1` 或 `init.sh`，等待命令结束后解析最后一行 JSON。确认 `checks` 中的 `adb`、`Pillow`、`uiautomator2`、`Mobile MCP`、`scrcpy` 和 `SkyPhone realtime` 状态，并报告 `issues` 中的失败项。
+
+如果增强组件失败，先根据 `issues` 排查网络、平台架构或已有环境变量，再重试同一初始化命令。重试仍失败时保留基础 Phone 能力，并明确说明缺少哪些功能。不要把 `--base` 当成默认恢复方案，也不要把可选组件的失败伪装成完整安装成功。初始化完成后可用输出中的 Python 执行 `scripts/session.py --check --json` 做一次独立验证。该流程只配置电脑，不连接手机、不登录 SkyPhone、不导入账号凭据。
+
 ## 统一模式选择
 
 Phone 保留两种模式，入口和设备校验一致。
