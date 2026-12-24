@@ -1,0 +1,5 @@
+interface:
+  display_name: "Phone"
+  short_description: "通过 USB 操作 Android 真机，检查多用户界面与任务结果"
+policy:
+  allow_implicit_invocation: false

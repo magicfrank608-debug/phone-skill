@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+work/
+*.png
+*.mp4
+*.zip
+*.path
+.ruff_cache/
