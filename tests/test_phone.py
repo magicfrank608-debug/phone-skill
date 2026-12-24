@@ -152,6 +152,84 @@ class Test(unittest.TestCase):
                 runpy.run_module("session", run_name="__main__")
             init.assert_not_called()
 
+    def test_no_optional_tools(self):
+        import os
+
+        import phone_tools
+
+        with patch.dict(os.environ, {"PHONE_SCRCPY": "off", "PHONE_MCP_SERVER": "off"}):
+            self.assertIsNone(phone_tools.recorder())
+            self.assertIsNone(phone_tools.server())
+            with (
+                self.assertRaises(SystemExit) as outcome,
+                patch("phone_tools.adb_path", return_value=sys.executable),
+                patch.object(sys, "argv", ["session.py", "--check"]),
+            ):
+                runpy.run_module("session", run_name="__main__")
+            self.assertEqual(outcome.exception.code, 0)
+
+    def test_simple_input(self):
+        self.p.type_ascii("test-42")
+        self.p.adb.assert_called_with("shell", "input", "text", "test-42")
+        for text in ["a;b", "$(id)", "line\n", "a b", "%s", "", "0" * 257]:
+            with self.assertRaises(ValueError):
+                self.p.type_ascii(text)
+        self.assertEqual(self.p.adb.call_count, 2)
+
+    @patch("phone.recorder", return_value=None)
+    def test_record_bounds(self, _):
+        for n in [0, 0.5, True, 181]:
+            with self.assertRaises(ValueError):
+                self.p.record(self.file.with_suffix(".mp4"), n)
+        with self.assertRaises(ValueError):
+            self.p.record(self.file, 4)
+        self.p.adb.return_value = ""
+        with self.assertRaises(FileNotFoundError):
+            self.p.record(self.file.with_suffix(".mp4"), 4)
+
+    @patch("phone.recorder", return_value=None)
+    @patch("phone.sp.run")
+    def test_android_record(self, run, _):
+        self.p.exe, self.p.serial = "adb", "usb"
+        dest = self.file.with_suffix(".mp4")
+        content = b"\x00\x00\x00\x18ftypmp42"
+
+        def adb(*args):
+            if args[0] == "pull":
+                Path(args[2]).write_bytes(content)
+            return "/system/bin/screenrecord"
+
+        self.p.adb.side_effect = adb
+        self.p.record(dest, 4)
+        command = run.call_args.args[0]
+        self.assertEqual(
+            command[:-1],
+            ["adb", "-s", "usb", "shell", "screenrecord", "--time-limit", "4"],
+        )
+        self.p.adb.assert_called_with("shell", "rm", "-f", command[-1])
+        self.assertEqual(dest.read_bytes(), content)
+        with self.assertRaises(ValueError):
+            self.p.record(dest, 3)
+        run.assert_called_once()
+
+    @patch("phone.recorder", return_value=None)
+    @patch("phone.sp.run", side_effect=TimeoutError)
+    def test_cleanup_on_timeout(self, run, _):
+        self.p.exe, self.p.serial = "adb", "usb"
+        dest = self.file.with_suffix(".mp4")
+        with self.assertRaises(TimeoutError):
+            self.p.record(dest, 1)
+        self.p.adb.assert_called_with("shell", "rm", "-f", run.call_args.args[0][-1])
+        self.assertFalse(dest.exists())
+
+    @patch("phone.recorder", return_value="scrcpy")
+    @patch("phone.sp.run")
+    def test_scrcpy_preferred(self, run, _):
+        self.p.serial = "usb"
+        self.p.record(self.file.with_suffix(".mp4"), 300)
+        self.assertEqual(run.call_args.args[0][0], "scrcpy")
+        self.assertIn("--no-audio", run.call_args.args[0])
+
 
 if __name__ == "__main__":
     unittest.main()

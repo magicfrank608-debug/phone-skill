@@ -63,7 +63,7 @@ class Observations:
         return parse_focus(
             self.adb(
                 "shell",
-                "dumpsys window windows | grep -m 1 mCurrentFocus || dumpsys window | grep -m 1 mCurrentFocus",
+                "dumpsys window windows | grep mCurrentFocus || dumpsys window | grep mCurrentFocus",
             )
         )
 

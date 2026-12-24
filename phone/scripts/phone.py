@@ -3,7 +3,11 @@
 import atexit
 import json
 import os
+import re
+import secrets
+import shutil
 import subprocess as sp
+import tempfile
 from pathlib import Path
 
 from observations import Observations
@@ -138,17 +142,25 @@ class Phone(Observations):
             return self.mcp("click_on_screen_at_coordinates", x=x, y=y)
         return self.adb("shell", "input", "tap", str(x), str(y))
 
+    def type_ascii(self, text):
+        """Enter simple text in an already verified input. Never submit."""
+        if not isinstance(text, str) or not re.fullmatch(
+            r"[a-zA-Z0-9._@/+:-]{1,256}", text
+        ):
+            raise ValueError("Use 1-256 ASCII letters, digits or ._@/+:-")
+        return self.adb("shell", "input", "text", text)
+
     def shot(self, path):
         image = self._capture()
         image.save(path)
         return image.size
 
     def record(self, path, seconds):
-        if not 0 < seconds <= 600 or Path(path).exists():
+        if type(seconds) is not int or not 0 < seconds <= 600 or Path(path).exists():
             raise ValueError("Check duration and path")
         exe = recorder()
         if not exe:
-            raise FileNotFoundError("Install scrcpy or set PHONE_SCRCPY")
+            return self._record_android(Path(path), seconds)
         sp.run(
             [
                 exe,
@@ -164,3 +176,44 @@ class Phone(Observations):
             timeout=seconds + 20,
             creationflags=FLAGS,
         )
+
+    def _record_android(self, path, seconds):
+        """Bounded, silent recording on Android devices with screenrecord."""
+        if seconds > 180 or path.suffix.lower() != ".mp4":
+            raise ValueError(
+                "Android recording needs .mp4 and 1-180 seconds. Install scrcpy for longer clips."
+            )
+        if not path.parent.is_dir():
+            raise FileNotFoundError(path.parent)
+        if not self.adb("shell", "command -v screenrecord || true").strip():
+            raise FileNotFoundError(
+                "No Android screenrecord. Install scrcpy or set PHONE_SCRCPY."
+            )
+        remote = "/data/local/tmp/phone-" + secrets.token_hex(16) + ".mp4"
+        with tempfile.TemporaryDirectory(dir=path.parent) as folder:
+            clip = Path(folder) / "capture.mp4"
+            try:
+                sp.run(
+                    [
+                        self.exe,
+                        "-s",
+                        self.serial,
+                        "shell",
+                        "screenrecord",
+                        "--time-limit",
+                        str(seconds),
+                        remote,
+                    ],
+                    check=True,
+                    timeout=seconds + 20,
+                    creationflags=FLAGS,
+                )
+                self.adb("pull", remote, str(clip.resolve()))
+            finally:
+                self.adb("shell", "rm", "-f", remote)
+            with clip.open("rb") as source:
+                if source.read(12)[4:8] != b"ftyp":
+                    raise RuntimeError("Android returned no usable MP4 header")
+                source.seek(0)
+                with path.open("xb") as dest:
+                    shutil.copyfileobj(source, dest)

@@ -14,7 +14,7 @@ description: "显式选择 Phone 后，通过 USB 检查和操作 Android 真机
     python -X utf8 scripts/session.py --check
     python -X utf8 -i scripts/session.py
 
-第一条只检查依赖，不连接手机。第二条在交互终端中创建 p，保留同一个会话直到任务完成，用 exit() 退出。初始化报错时退出排查，不沿用旧会话。支持在任务目录编写脚本，将本技能的 scripts 加入 Python 模块路径后使用 from phone import Phone 和 p = Phone()。
+第一条只检查本机依赖，不连接手机。Mobile MCP 和 scrcpy 均可缺省，按需使用 ADB 点击、简单输入和系统录屏。若已安装的可选工具不兼容，启动前可设置 PHONE_MCP_SERVER=off 或 PHONE_SCRCPY=off。动作报错时先检查结果，避免重复发送。第二条在交互终端中创建 p，保留同一个会话直到任务完成，用 exit() 退出。初始化报错时退出排查，不沿用旧会话。支持在任务目录编写脚本，将本技能的 scripts 加入 Python 模块路径后使用 from phone import Phone 和 p = Phone()。
 
 默认选择唯一在线 USB 真机。多设备时先核实目标，传 --serial 或 Phone(serial=...)，无法确认 USB 时请只保留目标设备。不要自动切换到无线设备或模拟器。对多用户和工作资料，先看 p.users()，用 p.focus() 的 user、package、activity 确认目标。相同包名可能存在于多个空间，不要硬编码用户编号。跨资料命令被拒时通过授权的前台界面操作。
 
@@ -28,7 +28,7 @@ description: "显式选择 Phone 后，通过 USB 检查和操作 Android 真机
 
 2. inspect 返回本包控件列表，可省略 target 或精确匹配文字、描述、完整资源 ID。操作前 s.check()，优先用 p.ui 的唯一选择器。控件树由 UIAutomator2 读取，不要并发运行 uiautomator dump。服务冲突时先核对归属，不中止他人的进程。
 3. 找不到控件时返回 Preview。用 frame = result 或主动调用 frame = s.preview("work/view02.png", width=400)。查看 frame.path 后按预览像素调用 frame.tap(x,y)，frame.point(x,y) 只换算坐标。预览限一次点击、60 秒内有效，会检查窗口、尺寸和画面变化。检查无法消除所有竞态。滚动和切页后重新观察，勿盲点或重复提交。原图用 p.shot(path)。
-4. 输入前确认焦点。可选的 Mobile MCP 支持 p.mcp("type_keys", text="AI", submit=False)，保持 MOBILEMCP_LEGACY_ROBOT=1。勿通过桌面投屏、宿主剪贴板或更换输入法代替设备操作。
+4. 输入前确认焦点。仅需简单英文和数字时可用 p.type_ascii("test-42")，不会自动提交。不要通过命令行输入密码或令牌。可选的 Mobile MCP 支持 p.mcp("type_keys", text="AI", submit=False)，保持 MOBILEMCP_LEGACY_ROBOT=1。勿通过桌面投屏、宿主剪贴板或更换输入法代替设备操作。
 5. p.wait_for(probe, accept, timeout=8) 轮询只读函数并返回满足条件的值，例如 p.wait_for(p.focus, lambda f: (f.user, f.package) == (uid, package))。省略判断函数时等待真值。单次探测耗时另计。异常直接抛出，超时重新观察，不重放动作。只核验任务相关的实际效果。
 
-p.adb("shell", ...) 可用于诊断、限定包的日志和已授权的安装。可选的 p.record("work/clip.mp4", 10) 用 scrcpy 无窗口静音录屏，检查视频和帧时间，勿据此判断音画同步。操作占用手机前台。结束后恢复临时导航，保留用户要求的变化，清理临时敏感截图，报告实测结果和未验证项。
+p.adb("shell", ...) 可用于诊断、限定包的日志和已授权的安装。p.record("work/clip.mp4", 10) 优先用 scrcpy 无窗口静音录屏。未找到时尝试 Android 自带的 screenrecord，仅支持 1–180 整秒的 MP4。会在设备 /data/local/tmp 短暂保存文件，断连后核实清理。检查视频和帧时间，勿据此判断音画同步。操作占用手机前台。结束后恢复临时导航，保留用户要求的变化，清理临时敏感截图，报告实测结果和未验证项。

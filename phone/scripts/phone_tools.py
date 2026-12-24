@@ -40,6 +40,8 @@ def adb_path():
 
 
 def recorder():
+    if os.environ.get("PHONE_SCRCPY") == "off":
+        return None
     return binary(
         "scrcpy",
         [
@@ -54,6 +56,8 @@ def recorder():
 
 
 def server():
+    if os.environ.get("PHONE_MCP_SERVER") == "off":
+        return None
     entry = Path(
         os.environ.get("PHONE_MCP_SERVER")
         or ROOT / "node_modules/@mobilenext/mobile-mcp/lib/index.js"

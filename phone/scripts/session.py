@@ -17,6 +17,22 @@ def check():
         print(
             name, "found" if ok else "missing", "(optional)" if name in optional else ""
         )
+    if not optional["Mobile MCP"]:
+        print(
+            "Using ADB for taps. For p.mcp(), install Node.js 20+ and @mobilenext/mobile-mcp in PHONE_RUNTIME."
+        )
+    if not optional["scrcpy"]:
+        print(
+            "Recording will try Android screenrecord (MP4, 1-180 s). For longer recordings install scrcpy or set PHONE_SCRCPY."
+        )
+    if not deps["adb"]:
+        print(
+            "Install Android SDK Platform-Tools and add adb to PATH or set PHONE_ADB."
+        )
+    if not deps["Pillow"] or not deps["uiautomator2"]:
+        print(
+            "From the phone skill directory: python -m pip install -r requirements.txt"
+        )
     return 0 if all(deps.values()) else 1
 
 
