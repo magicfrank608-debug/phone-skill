@@ -4,7 +4,7 @@ Install the phone folder, then ask Codex **“Initialize my Phone environment.�
 
 ## 快速开始
 
-1. 下载 [phone-v1.2.0.zip](https://github.com/ya-hu666/phone-skill/releases/download/v1.2.0/phone-v1.2.0.zip)，将其中的 phone 文件夹放入 Codex 技能目录（默认 ~/.codex/skills）。更新前可备份旧版本。也可以安装本仓库的 phone 子目录。
+1. 下载 [phone-v1.2.2.zip](https://github.com/ya-hu666/phone-skill/releases/download/v1.2.2/phone-v1.2.2.zip)，将其中的 phone 文件夹放入 Codex 技能目录（默认 ~/.codex/skills）。更新前可备份旧版本。也可以安装本仓库的 phone 子目录。
 2. 让 Codex 加载新技能。如果当前对话仍使用旧版，请新开会话。
 3. 直接说 **“帮我初始化 Phone 环境”**。不需要插手机。首次运行需联网，完成后 Codex 会说明哪些组件可用。
 
@@ -27,7 +27,7 @@ Install the phone folder, then ask Codex **“Initialize my Phone environment.�
 
 ## 统一控制模式
 
-Phone Skill 只有一个入口，内部按任务选择两种模式。默认本地模式继续提供 UIAutomator2、ADB、工作资料识别、截图、录屏和结果验证。初始化完成后，实时模式可通过同一个 `Phone` 会话调用 SkyPhone 的直接 MCP 工具，复用 scrcpy 连接完成连续点击、滑动、启动应用和截图。
+Phone Skill 只有一个入口，内部按任务选择两种模式。默认使用本地模式，提供 UIAutomator2、ADB、工作资料识别、截图、录屏和结果验证。只有需要连续点击、滑动、持续画面反馈或视觉模型参与时，才通过同一个 `Phone` 会话调用 SkyPhone 的直接 MCP 工具。
 
 实时直接 MCP 不需要 Skydive 登录。只有在用户明确同意上传屏幕并要求实时 AI 控制时，才启动 Skydive。Skydive 额度和权限不可用时仍可使用本地模式和 SkyPhone 直接 MCP。初始化不会导入账号凭据，也不会修改全局 MCP 配置。
 
@@ -45,6 +45,10 @@ start_skydive(p, "检查显示设置", 60, approved=True)
 ```
 
 连接实时模式前不要并发使用 UIAutomator2。实时模式退出后再使用 `p.ui`。动作失败不会自动重放。
+
+### 真机测速基准
+
+在 Android 16 nubia NX769J 真机和 USB 完整环境上，用相同任务“打开系统设置、截图、返回桌面”各测试 3 轮。Phone 本地模式中位总耗时为 **719.5 ms**，SkyPhone 实时模式为 **2834.8 ms**，本地模式约快 3.9 倍。这个结果用于默认决策参考，具体耗时会随设备、网络和任务变化。
 
 ## 使用
 

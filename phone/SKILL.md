@@ -20,11 +20,15 @@ description: "用户说“帮我初始化 Phone 环境”、安装或检查 Phon
 
 ## 统一模式选择
 
-Phone 保留两种模式，入口和设备校验一致。
+Phone 保留两种模式，入口和设备校验一致。默认先使用本地模式，只有任务本身需要连续视觉交互时才切换到 SkyPhone。
 
 - **本地模式**是默认模式，适合系统设置、Shelter 工作资料、日志、权限、UIAutomator2 和可验证的批量操作。它不需要 Skydive。
-- **实时模式**使用已初始化的 SkyPhone 直接 MCP。`with p.realtime(idle_secs=5) as live` 提供 `screenshot`、`tap`、`swipe`、`tap_text`、`launch_app` 和 `nav`，并复用短暂的 scrcpy 控制连接。它不自动登录、不启动 Skydive，也不代替本地模式的用户空间检查。
+- **实时模式**仅用于连续点击、滑动、持续画面反馈或视觉模型参与的任务。它使用已初始化的 SkyPhone 直接 MCP。`with p.realtime(idle_secs=5) as live` 提供 `screenshot`、`tap`、`swipe`、`tap_text`、`launch_app` 和 `nav`，并复用短暂的 scrcpy 控制连接。它不自动登录、不启动 Skydive，也不代替本地模式的用户空间检查。
 - 只有用户明确同意屏幕上传和实时任务时，才调用 `realtime.start_skydive(p, instruction, seconds, approved=True)`。这会访问 Skydive，受账号权限和额度限制。初始化不会导入登录凭据。
+
+### 真机测速基准
+
+在 Android 16 nubia NX769J 真机、USB 连接和完整初始化环境下，用相同任务“打开系统设置、截图、返回桌面”各测试 3 轮。Phone 本地模式中位总耗时为 **719.5 ms**，SkyPhone 实时模式为 **2834.8 ms**。本地模式约快 3.9 倍。该结果是当前设备和任务的参考值，不代表所有任务和设备，但确立默认策略：确定性、批量、单次操作优先本地模式，连续视觉交互才启用 SkyPhone。
 
 不要同时用 UIAutomator2 和实时模式读取控件。实时模式结束后再使用 `p.ui`。失败的动作不会自动重放，先重新观察设备。
 
