@@ -10,6 +10,8 @@ Install the phone folder, then ask Codex **“Initialize my Phone environment.�
 
 默认初始化是完整安装。AI 会运行 `init.ps1`（Windows）或 `sh ./init.sh`（macOS/Linux），自动配置基础 Phone、scrcpy、Mobile MCP、SkyPhone 和所需运行时，再读取 `checks` 与 `issues` 验证结果。只有明确说“只装基础版”时才使用 `--base`。
 
+首次调用 Phone 真机功能时，AI 会先检查运行环境。如果尚未初始化或基础依赖缺失，会提示“这是第一次使用 Phone，需要安装完整电脑环境，现在初始化吗？”，得到同意后才安装。已经明确要求初始化时会直接执行完整安装。
+
 只需要基础功能时说“帮我初始化 Phone 环境，只装基础版”。初始化命令可重复执行。它不会连接手机、读取账号、注册全局 MCP 或修改系统 PATH。连接手机是独立步骤，需要在技能选择器里显式选择 Phone。
 
 ## 安装了什么
