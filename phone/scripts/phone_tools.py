@@ -6,7 +6,11 @@ import subprocess
 from pathlib import Path
 
 HOME = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex").expanduser()
-ROOT = Path(os.environ.get("PHONE_RUNTIME") or HOME / "phone-mcp-runtime").expanduser()
+ROOT = (
+    Path(os.environ.get("PHONE_RUNTIME") or HOME / "phone-mcp-runtime")
+    .expanduser()
+    .resolve()
+)
 FLAGS = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
@@ -36,7 +40,20 @@ def adb_path():
     for var in ("ANDROID_HOME", "ANDROID_SDK_ROOT"):
         if os.environ.get(var):
             candidates.append(Path(os.environ[var]) / "platform-tools" / "adb")
-    return binary("adb", candidates)
+    adb = binary("adb", candidates)
+    if adb or os.environ.get("PHONE_ADB"):
+        return adb
+    from importlib.util import find_spec
+
+    spec = find_spec("adbutils")
+    if spec and spec.origin:
+        exe = (
+            Path(spec.origin).parent
+            / "binaries"
+            / ("adb.exe" if os.name == "nt" else "adb")
+        )
+        return shutil.which(str(exe))
+    return None
 
 
 def recorder():
@@ -55,6 +72,14 @@ def recorder():
     )
 
 
+def node_path():
+    local = [
+        x / ("node.exe" if os.name == "nt" else "bin/node")
+        for x in ROOT.glob("node-v24.19.0-*")
+    ]
+    return binary("node", local)
+
+
 def server():
     if os.environ.get("PHONE_MCP_SERVER") == "off":
         return None
@@ -62,7 +87,11 @@ def server():
         os.environ.get("PHONE_MCP_SERVER")
         or ROOT / "node_modules/@mobilenext/mobile-mcp/lib/index.js"
     ).expanduser()
-    node = binary("node")
+    if not entry.is_file() and not os.environ.get("PHONE_MCP_SERVER"):
+        entry = (
+            ROOT / "mobile-1.0.22" / "node_modules/@mobilenext/mobile-mcp/lib/index.js"
+        )
+    node = node_path()
     if node and entry.is_file():
         return [node, str(entry)]
     return None

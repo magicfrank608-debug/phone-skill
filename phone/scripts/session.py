@@ -1,18 +1,22 @@
 """One interactive process per explicitly authorized task."""
 
 import argparse
+import json
 from importlib.util import find_spec
 
 from phone_tools import adb_path, recorder, server
 
 
-def check():
+def check(as_json=False):
     deps = {
         "adb": bool(adb_path()),
         "Pillow": bool(find_spec("PIL")),
         "uiautomator2": bool(find_spec("uiautomator2")),
     }
     optional = {"Mobile MCP": bool(server()), "scrcpy": bool(recorder())}
+    if as_json:
+        print(json.dumps({**deps, **optional}))
+        return 0 if all(deps.values()) else 1
     for name, ok in {**deps, **optional}.items():
         print(
             name, "found" if ok else "missing", "(optional)" if name in optional else ""
@@ -44,9 +48,14 @@ if __name__ == "__main__":
         action="store_true",
         help="Discover dependencies without contacting a phone",
     )
+    parser.add_argument(
+        "--json",
+        action="store_true",
+        help="Report dependencies as JSON without connecting",
+    )
     args = parser.parse_args()
-    if args.check:
-        raise SystemExit(check())
+    if args.check or args.json:
+        raise SystemExit(check(args.json))
     from phone import Phone
 
     p = Phone(args.serial)
