@@ -95,3 +95,26 @@ def server():
     if node and entry.is_file():
         return [node, str(entry)]
     return None
+
+
+def skyphone_path():
+    """Return the unified realtime engine when it is installed and executable."""
+    if os.environ.get("PHONE_SKYPHONE") == "off":
+        return None
+    override = os.environ.get("PHONE_SKYPHONE")
+    if override:
+        return binary("skyphone", [Path(override)])
+    name = "skyphone.exe" if os.name == "nt" else "skyphone"
+    candidates = []
+    if os.name == "nt" and os.environ.get("LOCALAPPDATA"):
+        candidates.append(
+            Path(os.environ["LOCALAPPDATA"]) / "Programs" / "SkyPhone" / name
+        )
+    candidates.extend(
+        [
+            ROOT / "skyphone-v0.3.1" / name,
+            Path.home() / ".local" / "bin" / name,
+            Path.home() / ".cargo" / "bin" / name,
+        ]
+    )
+    return binary("skyphone", candidates)

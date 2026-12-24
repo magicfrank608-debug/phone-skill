@@ -21,6 +21,24 @@ NODE = {
     "linux-x64": "f625d97cd707df4ff96254916fbc5ff014f09c09effe5a1e0ca8f6d41a8789d4",
     "linux-arm64": "d28c8a5bf0a808f0ed434a1dce8c54ae98f0371c0bd86ac58abc613f73e6643f",
 }
+SKYPHONE = {
+    "win-x64": (
+        "x86_64-pc-windows-msvc.zip",
+        "4a808858f69c2f84c9b5f673d2f851386ad1052ac57d64f75b3c46bfe9791bfc",
+    ),
+    "linux-x64": (
+        "x86_64-unknown-linux-gnu.tar.gz",
+        "90ded6b5bb8197cb7770d305dc945965ba421e6e71f4674a7c16da9b7901a1c3",
+    ),
+    "darwin-x64": (
+        "x86_64-apple-darwin.tar.gz",
+        "89c225fc5becb216fa930446ac5bfa2705c08c2e7c1c8493d43ccd3a95d34fe7",
+    ),
+    "darwin-arm64": (
+        "aarch64-apple-darwin.tar.gz",
+        "1448e5043e1cd45007beb65fd2f91b4098084cbd5f0fcf7fcba263cea3f1748e",
+    ),
+}
 SCRCPY = {
     "win-x64": (
         "win64",
@@ -93,6 +111,11 @@ def install(name):
         slug, sha = SCRCPY[key]
         stem = "scrcpy-" + slug + "-v5.1"
         url = "https://github.com/Genymobile/scrcpy/releases/download/v5.1/"
+    elif name == "skyphone" and key in SKYPHONE:
+        suffix, sha = SKYPHONE[key]
+        stem = "skyphone-v0.3.1-" + suffix.removesuffix(".zip").removesuffix(".tar.gz")
+        url = "https://github.com/qybaihe/skyphone/releases/download/v0.3.1/"
+        ext = ".zip" if os.name == "nt" else ".tar.gz"
     else:
         raise RuntimeError("No pinned " + name + " archive for " + key)
     dest = ROOT / stem
@@ -101,6 +124,20 @@ def install(name):
     with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
         archive = Path(tmp) / "download"
         download(url + stem + ext, sha, archive)
-        unpack(archive, Path(tmp) / "out")
-        (Path(tmp) / "out" / stem).rename(dest)
+        stage = Path(tmp) / "out"
+        unpack(archive, stage)
+        if name == "skyphone":
+            executable = "skyphone.exe" if os.name == "nt" else "skyphone"
+            matches = [item for item in stage.rglob(executable) if item.is_file()]
+            if len(matches) != 1:
+                raise ValueError("Unexpected SkyPhone archive layout")
+            dest.mkdir()
+            for item in matches[0].parent.iterdir():
+                target_path = dest / item.name
+                if item.is_dir():
+                    shutil.copytree(item, target_path)
+                else:
+                    shutil.copy2(item, target_path)
+        else:
+            (stage / stem).rename(dest)
     return dest

@@ -1,6 +1,6 @@
 ---
 name: phone
-description: "用户说“帮我初始化 Phone 环境”、安装或检查 Phone 依赖时使用。用户显式选择 Phone 时，还可通过 USB 操作 Android 真机、截图和验证界面。"
+description: "用户说“帮我初始化 Phone 环境”、安装或检查 Phone 依赖时使用。用户显式选择 Phone 时，还可通过 USB 操作 Android 真机、截图和验证界面。实时模式由同一个 Skill 调用 SkyPhone，不注册第二个 Skill。"
 ---
 
 ## 初始化电脑环境
@@ -11,6 +11,16 @@ description: "用户说“帮我初始化 Phone 环境”、安装或检查 Phon
 - macOS 或 Linux 用 sh ./init.sh。
 
 等待完成。读取最后输出的 JSON，报告 python 路径、checks 和 issues。基础组件失败时排查具体错误，可重复执行同一命令；增强组件失败时说明可用的替代功能。只检查环境时，在已有运行环境下执行 scripts/session.py --check --json，不安装。初始化和检查到此为止，不运行交互会话、不启动 ADB 服务、不访问手机、不导入账号。
+
+## 统一模式选择
+
+Phone 保留两种模式，入口和设备校验一致。
+
+- **本地模式**是默认模式，适合系统设置、Shelter 工作资料、日志、权限、UIAutomator2 和可验证的批量操作。它不需要 Skydive。
+- **实时模式**使用已初始化的 SkyPhone 直接 MCP。`with p.realtime(idle_secs=5) as live` 提供 `screenshot`、`tap`、`swipe`、`tap_text`、`launch_app` 和 `nav`，并复用短暂的 scrcpy 控制连接。它不自动登录、不启动 Skydive，也不代替本地模式的用户空间检查。
+- 只有用户明确同意屏幕上传和实时任务时，才调用 `realtime.start_skydive(p, instruction, seconds, approved=True)`。这会访问 Skydive，受账号权限和额度限制。初始化不会导入登录凭据。
+
+不要同时用 UIAutomator2 和实时模式读取控件。实时模式结束后再使用 `p.ui`。失败的动作不会自动重放，先重新观察设备。
 
 ## 设备授权
 

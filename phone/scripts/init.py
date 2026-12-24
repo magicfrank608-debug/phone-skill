@@ -13,7 +13,7 @@ from http.client import HTTPException
 from pathlib import Path
 
 import downloads
-from phone_tools import ROOT, node_path, recorder, server
+from phone_tools import ROOT, node_path, recorder, server, skyphone_path
 
 HERE = Path(__file__).resolve().parent
 PY = ROOT / "env" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
@@ -79,6 +79,20 @@ def install_mobile():
         raise RuntimeError("Mobile MCP unavailable after installation")
 
 
+def install_skyphone():
+    if skyphone_path():
+        return
+    if os.environ.get("PHONE_SKYPHONE"):
+        raise RuntimeError("Check PHONE_SKYPHONE")
+    folder = downloads.install("skyphone")
+    if not skyphone_path():
+        target = ROOT / "skyphone-v0.3.1"
+        if not target.exists():
+            folder.rename(target)
+    if not skyphone_path():
+        raise RuntimeError("SkyPhone CLI unavailable after installation")
+
+
 def install_scrcpy():
     if not recorder():
         if os.environ.get("PHONE_SCRCPY"):
@@ -134,6 +148,7 @@ def main():
         for name, env, install in [
             ("scrcpy", "PHONE_SCRCPY", install_scrcpy),
             ("Mobile MCP", "PHONE_MCP_SERVER", install_mobile),
+            ("SkyPhone realtime engine", "PHONE_SKYPHONE", install_skyphone),
         ]:
             if os.environ.get(env) == "off":
                 continue

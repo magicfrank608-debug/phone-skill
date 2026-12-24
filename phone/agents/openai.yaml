@@ -1,5 +1,5 @@
 interface:
   display_name: "Phone"
-  short_description: "初始化 Phone 环境，显式授权后通过 USB 操作 Android 真机"
+  short_description: "初始化统一 Phone 环境，按任务选择本地或实时 Android 控制模式"
 policy:
   allow_implicit_invocation: true

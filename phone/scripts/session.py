@@ -4,7 +4,7 @@ import argparse
 import json
 from importlib.util import find_spec
 
-from phone_tools import adb_path, recorder, server
+from phone_tools import adb_path, recorder, server, skyphone_path
 
 
 def check(as_json=False):
@@ -13,7 +13,11 @@ def check(as_json=False):
         "Pillow": bool(find_spec("PIL")),
         "uiautomator2": bool(find_spec("uiautomator2")),
     }
-    optional = {"Mobile MCP": bool(server()), "scrcpy": bool(recorder())}
+    optional = {
+        "Mobile MCP": bool(server()),
+        "scrcpy": bool(recorder()),
+        "SkyPhone realtime": bool(skyphone_path()),
+    }
     if as_json:
         print(json.dumps({**deps, **optional}))
         return 0 if all(deps.values()) else 1
@@ -28,6 +32,10 @@ def check(as_json=False):
     if not optional["scrcpy"]:
         print(
             "Recording will try Android screenrecord (MP4, 1-180 s). For longer recordings install scrcpy or set PHONE_SCRCPY."
+        )
+    if not optional["SkyPhone realtime"]:
+        print(
+            "Realtime mode is unavailable. Run Phone initialization or set PHONE_SKYPHONE."
         )
     if not deps["adb"]:
         print(

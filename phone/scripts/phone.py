@@ -137,6 +137,12 @@ class Phone(Observations):
         finally:
             timer.cancel()
 
+    def realtime(self, idle_secs=5):
+        """Return the unified SkyPhone direct-MCP context for this verified device."""
+        from realtime import direct
+
+        return direct(self, idle_secs)
+
     def _tap(self, x, y):
         if server():
             return self.mcp("click_on_screen_at_coordinates", x=x, y=y)
