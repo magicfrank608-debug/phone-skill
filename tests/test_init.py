@@ -76,25 +76,29 @@ class InitTests(unittest.TestCase):
             returncode=0, stdout='{"adb":true,"scrcpy":false,"Mobile MCP":false}'
         )
         with (
-            patch.dict(os.environ, {"PHONE_SCRCPY": "", "PHONE_MCP_SERVER": ""}),
+            patch.dict(
+                os.environ,
+                {"PHONE_SCRCPY": "", "PHONE_MCP_SERVER": "", "PHONE_SKYPHONE": ""},
+            ),
             patch.object(sys, "argv", ["init.py", *args]),
             patch.object(init, "ROOT", self.root),
             patch("init.ensure_env"),
             patch("init.install_scrcpy", side_effect=OSError("offline")) as rec,
             patch("init.install_mobile", side_effect=OSError("offline")) as mcp,
+            patch("init.install_skyphone", side_effect=OSError("offline")) as sky,
             patch("subprocess.run", return_value=result),
             redirect_stdout(io.StringIO()) as out,
             redirect_stderr(io.StringIO()),
         ):
             self.assertEqual(init.main(), 0)
             self.assertIn("Base ready", out.getvalue())
-            return rec.call_count, mcp.call_count
+            return rec.call_count, mcp.call_count, sky.call_count
 
     def test_base_skips_extras(self):
-        self.assertEqual(self.simulate(["--base"]), (0, 0))
+        self.assertEqual(self.simulate(["--base"]), (0, 0, 0))
 
     def test_optional_failures(self):
-        self.assertEqual(self.simulate([]), (1, 1))
+        self.assertEqual(self.simulate([]), (1, 1, 1))
 
     def test_lock(self):
         packages = json.loads(
