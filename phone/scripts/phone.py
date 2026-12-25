@@ -31,7 +31,12 @@ def select(output, serial=None):
 
 
 class Phone(Observations):
-    def __init__(self, serial=None):
+    allow = None
+
+    def __init__(self, serial=None, *, allow=None):
+        if isinstance(allow, str):
+            raise TypeError("allow must be a list of package names")
+        self.allow = None if allow is None else frozenset(allow)
         executable = adb_path()
         if not executable:
             raise FileNotFoundError("Install Android platform-tools or set PHONE_ADB")
@@ -108,6 +113,7 @@ class Phone(Observations):
                 1,
             )
             self._rpc("notifications/initialized", {}, None)
+        self._guard()
         args["device"] = self.serial
         r = self._rpc("tools/call", {"name": "mobile_" + name, "arguments": args}, 2)
         if r.get("isError"):
@@ -137,13 +143,23 @@ class Phone(Observations):
         finally:
             timer.cancel()
 
+    def _guard(self):
+        """Refuse input unless the foreground app is allowed for this session."""
+        if self.allow is not None:
+            package = self.focus().package
+            if package not in self.allow:
+                raise PermissionError(package + " is not allowed in this session")
+
     def realtime(self, idle_secs=5):
         """Return the unified SkyPhone direct-MCP context for this verified device."""
         from realtime import direct
 
+        if self.allow is not None:
+            raise PermissionError("Realtime mode cannot enforce the app allowlist")
         return direct(self, idle_secs)
 
     def _tap(self, x, y):
+        self._guard()
         if server():
             return self.mcp("click_on_screen_at_coordinates", x=x, y=y)
         return self.adb("shell", "input", "tap", str(x), str(y))
@@ -154,6 +170,7 @@ class Phone(Observations):
             r"[a-zA-Z0-9._@/+:-]{1,256}", text
         ):
             raise ValueError("Use 1-256 ASCII letters, digits or ._@/+:-")
+        self._guard()
         return self.adb("shell", "input", "text", text)
 
     def shot(self, path):

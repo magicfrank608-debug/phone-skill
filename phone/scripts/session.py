@@ -52,6 +52,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--serial")
     parser.add_argument(
+        "--allow",
+        action="append",
+        metavar="PACKAGE",
+        help="Only send input to this app. Repeat for more apps",
+    )
+    parser.add_argument(
         "--check",
         action="store_true",
         help="Discover dependencies without contacting a phone",
@@ -66,5 +72,5 @@ if __name__ == "__main__":
         raise SystemExit(check(args.json))
     from phone import Phone
 
-    p = Phone(args.serial)
+    p = Phone(args.serial, allow=args.allow)
     print("USB ready. Use p.focus(), p.users() or p.screen(package, user=uid).")

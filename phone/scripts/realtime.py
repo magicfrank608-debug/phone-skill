@@ -125,6 +125,8 @@ def start_skydive(phone, instruction, seconds, *, approved=False):
         raise PermissionError(
             "Explicit approval is required before streaming the screen to Skydive"
         )
+    if getattr(phone, "allow", None) is not None:
+        raise PermissionError("Skydive cannot enforce the app allowlist")
     if (
         not isinstance(instruction, str)
         or not instruction.strip()

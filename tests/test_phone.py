@@ -99,7 +99,7 @@ class Test(unittest.TestCase):
         ):
             ctx = runpy.run_module("session", run_name="__main__")
             self.assertIs(ctx["p"], self.p)
-            init.assert_called_once_with("abc")
+            init.assert_called_once_with("abc", allow=None)
 
     def test_usb(self):
         self.assertEqual(
@@ -167,6 +167,29 @@ class Test(unittest.TestCase):
             ):
                 runpy.run_module("session", run_name="__main__")
             self.assertEqual(outcome.exception.code, 0)
+
+    def test_allowlist(self):
+        self.p.allow = frozenset({"other.app"})
+        self.p.proc = Mock()
+        self.p.proc.poll.return_value = None
+        with patch("phone.server", return_value=None):
+            for action in (
+                lambda: Phone._tap(self.p, 1, 1),
+                lambda: self.p.type_ascii("x"),
+                lambda: Phone.mcp(self.p, "type_keys", text="x"),
+                lambda: self.p.realtime(),
+            ):
+                with self.assertRaises(PermissionError):
+                    action()
+            self.assertFalse(
+                any("input" in c.args for c in self.p.adb.call_args_list)
+            )
+            self.p.proc.stdin.write.assert_not_called()
+            self.p.allow = frozenset({"demo.app"})
+            self.p.type_ascii("x")
+            self.p.adb.assert_called_with("shell", "input", "text", "x")
+        with self.assertRaises(TypeError):
+            Phone(allow="demo.app")
 
     def test_simple_input(self):
         self.p.type_ascii("test-42")

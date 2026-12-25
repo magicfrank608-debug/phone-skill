@@ -48,6 +48,16 @@ class RealtimeTests(unittest.TestCase):
         with self.assertRaises(PermissionError):
             realtime.start_skydive(FakePhone(), "open settings", 10)
 
+    def test_ai_control_refuses_allowlist(self):
+        phone = FakePhone()
+        phone.allow = frozenset({"demo.app"})
+        with (
+            patch("realtime.sp.run") as run,
+            self.assertRaisesRegex(PermissionError, "allowlist"),
+        ):
+            realtime.start_skydive(phone, "open settings", 10, approved=True)
+        run.assert_not_called()
+
     def test_ai_control_is_bounded(self):
         with self.assertRaises(ValueError):
             realtime.start_skydive(FakePhone(), "open settings", 601, approved=True)
