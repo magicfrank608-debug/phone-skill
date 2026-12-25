@@ -122,6 +122,38 @@ class Test(unittest.TestCase):
                 Phone._tap(self.p, 20, 40)
             self.p.adb.assert_not_called()
 
+    def mcp_process(self, *lines):
+        process = Mock()
+        process.poll.return_value = None
+        process.stdout.readline.side_effect = lines
+        return process
+
+    def test_mcp_reconnects_without_replay(self):
+        ready = b'{"id": 1, "result": {}}'
+        done = b'{"id": 2, "result": {"content": ["ok"]}}'
+        dead = self.mcp_process(ready, b"")
+        fresh = self.mcp_process(ready, done)
+        self.p.serial, self.p.proc = "usb", None
+        with (
+            patch("phone.server", return_value=["node", "entry.js"]),
+            patch("phone.sp.Popen", side_effect=[dead, fresh]) as popen,
+            patch("phone.atexit"),
+        ):
+            with self.assertRaisesRegex(RuntimeError, "stopped or timed out"):
+                Phone.mcp(self.p, "type_keys", text="first")
+            self.assertIsNone(self.p.proc)
+            self.assertEqual(popen.call_count, 1)
+            self.assertEqual(Phone.mcp(self.p, "type_keys", text="second"), ["ok"])
+        sent = b"".join(c.args[0] for c in fresh.stdin.write.call_args_list)
+        self.assertNotIn(b"first", sent)
+
+    def test_mcp_tool_error_keeps_server(self):
+        process = self.mcp_process(b'{"id": 2, "error": "bad argument"}')
+        self.p.serial, self.p.proc = "usb", process
+        with self.assertRaisesRegex(RuntimeError, "bad argument"):
+            Phone.mcp(self.p, "type_keys", text="x")
+        self.assertIs(self.p.proc, process)
+
     def test_tools(self):
         import os
 

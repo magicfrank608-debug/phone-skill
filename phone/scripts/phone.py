@@ -83,7 +83,26 @@ class Phone(Observations):
             self._ui = uiautomator2.connect(self.serial)
         return self._ui
 
+    def _close_mcp(self):
+        proc, self.proc = self.proc, None
+        if proc is None:
+            return
+        atexit.unregister(proc.terminate)
+        proc.terminate()
+        try:
+            proc.wait(timeout=5)
+        except sp.TimeoutExpired:
+            proc.kill()
+            proc.wait()
+        for pipe in (proc.stdin, proc.stdout):
+            try:
+                pipe.close()
+            except OSError:
+                pass
+
     def mcp(self, name, **args):
+        if self.proc is not None and self.proc.poll() is not None:
+            self._close_mcp()
         if self.proc is None:
             command = server()
             if not command:
@@ -122,6 +141,7 @@ class Phone(Observations):
             q["id"] = rid
         timer = threading.Timer(45, self.proc.terminate)
         timer.start()
+        in_sync = False
         try:
             self.proc.stdin.write((json.dumps(q) + "\n").encode())
             self.proc.stdin.flush()
@@ -131,11 +151,17 @@ class Phone(Observations):
                     raise RuntimeError("Mobile MCP stopped or timed out")
                 reply = json.loads(line)
                 if reply.get("id") == rid:
+                    # A failed handshake leaves an unusable server. Tool errors do not.
+                    in_sync = method != "initialize" or "error" not in reply
                     if "error" in reply:
                         raise RuntimeError(reply["error"])
                     return reply["result"]
+            in_sync = True
         finally:
             timer.cancel()
+            if not in_sync:
+                # Next call starts a fresh server. Never replay this one.
+                self._close_mcp()
 
     def realtime(self, idle_secs=5):
         """Return the unified SkyPhone direct-MCP context for this verified device."""
