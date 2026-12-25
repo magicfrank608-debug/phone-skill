@@ -38,6 +38,41 @@ class InitTests(unittest.TestCase):
             downloads.unpack(archive, self.root / "stage")
         self.assertFalse((self.root / "escape").exists())
 
+    def install_skyphone_archive(self):
+        def unpack(_archive, stage):
+            folder = stage / "release"
+            folder.mkdir(parents=True)
+            for name in ("skyphone", "skyphone.exe", "LICENSE"):
+                (folder / name).write_text(name)
+
+        with (
+            patch.object(downloads, "ROOT", self.root),
+            patch("downloads.target", return_value="linux-x64"),
+            patch("downloads.download"),
+            patch("downloads.unpack", side_effect=unpack),
+        ):
+            return downloads.install("skyphone")
+
+    def test_skyphone_published_complete(self):
+        dest = self.install_skyphone_archive()
+        self.assertTrue((dest / "LICENSE").is_file())
+        self.assertEqual(self.install_skyphone_archive(), dest)
+
+    def test_skyphone_interrupted_install_is_not_published(self):
+        with (
+            patch.object(Path, "rename", side_effect=OSError("interrupted")),
+            self.assertRaises(OSError),
+        ):
+            self.install_skyphone_archive()
+        self.assertEqual(list(self.root.iterdir()), [])
+
+    def test_skyphone_partial_folder_is_reported(self):
+        dest = self.install_skyphone_archive()
+        for name in ("skyphone", "skyphone.exe"):
+            (dest / name).unlink()
+        with self.assertRaisesRegex(RuntimeError, "Incomplete installation"):
+            self.install_skyphone_archive()
+
     def test_offline_check(self):
         with (
             patch("session.adb_path", return_value="adb"),

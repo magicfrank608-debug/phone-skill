@@ -119,7 +119,10 @@ def install(name):
     else:
         raise RuntimeError("No pinned " + name + " archive for " + key)
     dest = ROOT / stem
+    executable = "skyphone.exe" if os.name == "nt" else "skyphone"
     if dest.is_dir():
+        if name == "skyphone" and not (dest / executable).is_file():
+            raise RuntimeError(f"Incomplete installation at {dest}. Remove it and retry.")
         return dest
     with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
         archive = Path(tmp) / "download"
@@ -127,17 +130,11 @@ def install(name):
         stage = Path(tmp) / "out"
         unpack(archive, stage)
         if name == "skyphone":
-            executable = "skyphone.exe" if os.name == "nt" else "skyphone"
             matches = [item for item in stage.rglob(executable) if item.is_file()]
             if len(matches) != 1:
                 raise ValueError("Unexpected SkyPhone archive layout")
-            dest.mkdir()
-            for item in matches[0].parent.iterdir():
-                target_path = dest / item.name
-                if item.is_dir():
-                    shutil.copytree(item, target_path)
-                else:
-                    shutil.copy2(item, target_path)
+            # Same filesystem: publish the finished folder in one step.
+            matches[0].parent.rename(dest)
         else:
             (stage / stem).rename(dest)
     return dest
